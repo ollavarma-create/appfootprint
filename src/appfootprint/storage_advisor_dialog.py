@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from .storage_advisor import (
-    DOCUMENTATION, GROUPS, PLACEHOLDERS, command_for_copy, inspection_command,
+    DOCUMENTATION, GROUPS, TARGET_GUIDANCE, command_for_copy, inspection_command,
 )
 
 
@@ -58,11 +58,18 @@ class StorageAdvisorDialog(QDialog):
                 explanation.setWordWrap(True)
                 rows.addWidget(explanation)
                 target = None
-                if inspection.arguments.split()[-1] in PLACEHOLDERS:
+                feedback = None
+                guidance = TARGET_GUIDANCE.get(inspection.arguments.split()[-1])
+                if guidance:
+                    label, lookup, hint = guidance
                     target = QLineEdit()
-                    target.setPlaceholderText(inspection.arguments.split()[-1])
-                    target.setAccessibleName(inspection.title + " target name or ID")
+                    target.setPlaceholderText(label)
+                    target.setAccessibleName(inspection.title + ": " + label)
                     rows.addWidget(target)
+                    feedback = QLabel()
+                    feedback.setWordWrap(True)
+                    feedback.setAccessibleName(inspection.title + " target guidance")
+                    rows.addWidget(feedback)
                 line = QHBoxLayout()
                 field = QLineEdit()
                 field.setReadOnly(True)
@@ -75,7 +82,7 @@ class StorageAdvisorDialog(QDialog):
                 line.addWidget(field, 1)
                 line.addWidget(button)
                 rows.addLayout(line)
-                self.fields.append((inspection, field, target, button))
+                self.fields.append((inspection, field, target, button, feedback))
                 if target is not None:
                     target.textChanged.connect(self._refresh)
             rows.addStretch()
@@ -94,7 +101,7 @@ class StorageAdvisorDialog(QDialog):
         self._refresh()
 
     def _clear_targets(self):
-        for _, _, target, _ in self.fields:
+        for _, _, target, _, _ in self.fields:
             if target is not None:
                 target.clear()
         self._refresh()
@@ -105,18 +112,30 @@ class StorageAdvisorDialog(QDialog):
 
     def _refresh(self):
         engine = self.engine.currentData()
-        for inspection, field, target, button in self.fields:
+        for inspection, field, target, button, feedback in self.fields:
+            guidance = TARGET_GUIDANCE.get(inspection.arguments.split()[-1])
+            hint = ""
+            if guidance:
+                label, lookup, detail = guidance
+                prefix = "sudo " if self.sudo.isChecked() else ""
+                hint = f"{detail} Find it using {prefix}{engine} {lookup}."
             try:
                 command = command_for_copy(engine, inspection, self.sudo.isChecked(),
                                            target.text() if target is not None else "")
-            except ValueError:
+            except ValueError as exc:
                 field.setText(inspection_command(engine, inspection, self.sudo.isChecked()))
                 button.setEnabled(False)
                 field.setEnabled(False)
-                field.setToolTip("Example only. Enter a valid target name or ID to copy.")
+                field.setToolTip(str(exc))
+                button.setToolTip(str(exc))
+                if feedback is not None:
+                    feedback.setText(hint + (" Copy unavailable: " + str(exc) if target.text() else " Enter a target to enable Copy."))
             else:
                 field.setEnabled(True)
                 field.setToolTip("")
                 field.setText(command)
                 button.setEnabled(True)
+                button.setToolTip("")
+                if feedback is not None:
+                    feedback.setText(hint)
         self.docs.setText(f'<a href="{DOCUMENTATION[engine]}">Official documentation</a>')
