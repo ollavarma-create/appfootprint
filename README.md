@@ -634,6 +634,6 @@ the tools used to build it.
 
 ### Storage Advisor (experimental)
 
-Open **Storage Advisor…** beside User Storage to find copy-only Docker and Podman inspection commands, explanations and official documentation. The optional sudo prefix is off by default and resets when switching engines. Rootless and rootful storage may differ. No commands are executed, no permissions are changed, and no removal commands are offered. Bind mounts and shared layers limit interpretation of engine-reported sizes.
+Open **Storage Advisor…** beside User Storage to find copy-only Docker and Podman inspection commands, explanations and official documentation. The optional sudo prefix is off by default and resets when switching engines. Rootless and rootful storage may differ. The Inspection, Management and Cleanup tabs separate diagnostics from state-changing and destructive commands. Commands targeting an object require an explicit name or ID before copying. Switching engine or sudo mode clears targets. No commands are executed, no permissions are changed, and no bulk or forced removal commands are offered. Bind mounts and shared layers limit interpretation of engine-reported sizes.
 
-Manual test: open the dialog, switch engines, toggle sudo, copy each command and compare clipboard text, check documentation links, close the dialog and verify existing scans still work.
+Manual test: open the dialog, switch engines, toggle sudo, copy each command and compare clipboard text, check that target-specific commands cannot be copied before entering a name, verify cleanup warnings and target reset on sudo/engine changes, check documentation links, close the dialog and verify existing scans still work.
