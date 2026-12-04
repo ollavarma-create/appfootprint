@@ -1,13 +1,13 @@
 import pytest
 
-from appfootprint.storage_advisor import INSPECTIONS, Inspection, inspection_command
+from appfootprint.storage_advisor import INSPECTIONS, GROUPS, Inspection, inspection_command, command_for_copy
 
 
 @pytest.mark.parametrize("engine", ["docker", "podman"])
 @pytest.mark.parametrize("use_sudo", [False, True])
 def test_commands(engine, use_sudo):
     expected = ["system df", "system df -v", "ps -a --size", "images -a",
-                "volume ls", "info"]
+                "volume ls", "info", "inspect CONTAINER_NAME", "logs --tail 100 CONTAINER_NAME"]
     assert [inspection_command(engine, item, use_sudo) for item in INSPECTIONS] == [
         ("sudo " if use_sudo else "") + engine + " " + args for args in expected
     ]
@@ -21,3 +21,39 @@ def test_reject_unknown_engine():
 def test_reject_unlisted_command():
     with pytest.raises(ValueError):
         inspection_command("docker", Inspection("Other", "system prune", ""))
+
+
+@pytest.mark.parametrize("engine", ["docker", "podman"])
+@pytest.mark.parametrize("use_sudo", [False, True])
+def test_target_commands(engine, use_sudo):
+    expected = {
+        "Management": ["stop", "start", "restart"],
+        "Cleanup": ["rm", "image rm", "volume rm"],
+    }
+    prefix = ("sudo " if use_sudo else "") + engine + " "
+    for group, verbs in expected.items():
+        assert [command_for_copy(engine, item, use_sudo, "test-object")
+                for item in GROUPS[group]] == [
+                    prefix + verb + " test-object" for verb in verbs
+                ]
+    assert command_for_copy(engine, INSPECTIONS[-1], use_sudo, "test-object") == (
+        prefix + "logs --tail 100 test-object"
+    )
+
+
+@pytest.mark.parametrize("target", ["", " ", "--force", "-f", "CONTAINER_NAME",
+                                    "two names", "x\ny", "x\x00y"])
+def test_invalid_target(target):
+    with pytest.raises(ValueError):
+        command_for_copy("docker", GROUPS["Cleanup"][0], target=target)
+
+
+def test_shell_metacharacters_quoted():
+    assert command_for_copy("docker", GROUPS["Cleanup"][0], target="x;id") == "docker rm 'x;id'"
+
+
+def test_no_bulk_or_forced_commands():
+    for group in GROUPS.values():
+        for item in group:
+            assert "prune" not in item.arguments
+            assert "--force" not in item.arguments
