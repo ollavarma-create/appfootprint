@@ -631,3 +631,9 @@ environment are not yet hash-locked or reproducible. CI and Fedora
 AppImage launch checks are required before release. The final AppImage
 checksum verifies the distributed artifact, not the trustworthiness of
 the tools used to build it.
+
+### Storage Advisor (experimental)
+
+Open **Storage Advisor…** beside User Storage to find copy-only Docker and Podman inspection commands, explanations and official documentation. The optional sudo prefix is off by default and resets when switching engines. Rootless and rootful storage may differ. No commands are executed, no permissions are changed, and no removal commands are offered. Bind mounts and shared layers limit interpretation of engine-reported sizes.
+
+Manual test: open the dialog, switch engines, toggle sudo, copy each command and compare clipboard text, check documentation links, close the dialog and verify existing scans still work.
