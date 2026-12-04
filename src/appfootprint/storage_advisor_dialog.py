@@ -59,7 +59,8 @@ class StorageAdvisorDialog(QDialog):
         scroll.setWidget(body)
         layout.addWidget(scroll, 1)
         self.docs = QLabel()
-        self.docs.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.docs.setTextFormat(Qt.TextFormat.RichText)
+        self.docs.setOpenExternalLinks(True)
         layout.addWidget(self.docs)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
@@ -76,4 +77,4 @@ class StorageAdvisorDialog(QDialog):
         engine = self.engine.currentData()
         for inspection, field in self.fields:
             field.setText(inspection_command(engine, inspection, self.sudo.isChecked()))
-        self.docs.setText("Official documentation: " + DOCUMENTATION[engine])
+        self.docs.setText(f'<a href="{DOCUMENTATION[engine]}">Official documentation</a>')
