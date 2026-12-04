@@ -21,13 +21,16 @@ INSPECTIONS = (
                "Include stopped and failed containers. Writable-layer sizes do not "
                "include every log, mount or external data directory."),
     Inspection("All images", "images -a",
-               "List locally stored images, including intermediate images where supported."),
+               "List local images. DISK USAGE is engine-reported storage, while CONTENT SIZE "
+               "describes image content size where shown; neither is necessarily reclaimable space."),
     Inspection("Persistent volumes", "volume ls",
                "List named volumes. An unused volume may still contain valuable data."),
     Inspection("Storage configuration", "info",
                "Inspect storage backend and data root. Output can include private system details."),
-    Inspection("Inspect container", "inspect CONTAINER_NAME",
+    Inspection("Inspect container", "container inspect CONTAINER_NAME",
                "Show configuration and mounts. Output may contain credentials; redact before sharing."),
+    Inspection("Inspect image", "image inspect IMAGE_NAME",
+               "Show image metadata and layers. Output may contain private information."),
     Inspection("Container logs", "logs --tail 100 CONTAINER_NAME",
                "Read the last 100 log lines. Logs may contain private information."),
 )
@@ -52,7 +55,12 @@ CLEANUP = (
 )
 
 GROUPS = {"Inspection": INSPECTIONS, "Management": MANAGEMENT, "Cleanup": CLEANUP}
-PLACEHOLDERS = {"CONTAINER_NAME", "IMAGE_NAME", "VOLUME_NAME"}
+TARGET_GUIDANCE = {
+    "CONTAINER_NAME": ("Container ID or name", "ps -a", "Prefer the container ID, not its image ID."),
+    "IMAGE_NAME": ("Image ID or tag", "images -a", "Prefer the image ID for identification; use a tag to remove only that tag."),
+    "VOLUME_NAME": ("Volume name", "volume ls", "Use the exact volume name."),
+}
+PLACEHOLDERS = set(TARGET_GUIDANCE)
 
 DOCUMENTATION = {
     "docker": "https://docs.docker.com/reference/cli/docker/",
@@ -74,8 +82,13 @@ def command_for_copy(engine: str, inspection: Inspection, use_sudo: bool = False
     if last not in PLACEHOLDERS:
         return command
     target = target.strip()
-    if not target or target.startswith("-") or target in PLACEHOLDERS or any(
-        c.isspace() or ord(c) < 32 or ord(c) == 127 for c in target
-    ):
-        raise ValueError("Enter an explicit object name or ID, not an option or placeholder.")
+    if not target or target in PLACEHOLDERS:
+        raise ValueError("Enter a target name or ID.")
+    if target.startswith("-"):
+        raise ValueError("A target cannot begin with a command option (-).")
+    if any(c.isspace() or not c.isprintable() for c in target):
+        raise ValueError("Target contains whitespace or an invisible character. Copy only one identifier.")
+    if last != "IMAGE_NAME" and ("/" in target or ":" in target):
+        raise ValueError("Use the object ID or name, not an image repository or tag.")
+
     return command.rsplit(" ", 1)[0] + " " + shlex.quote(target)
