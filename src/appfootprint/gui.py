@@ -1623,6 +1623,9 @@ class MainWindow(QMainWindow):
         self.user_storage_button = QPushButton("User Storage…")
         self.user_storage_button.clicked.connect(self.open_user_storage)
         filters.addWidget(self.user_storage_button)
+        self.storage_advisor_button = QPushButton("Storage Advisor…")
+        self.storage_advisor_button.clicked.connect(self.open_storage_advisor)
+        filters.addWidget(self.storage_advisor_button)
         layout.addLayout(filters)
         self.cancel_button = QPushButton("Cancel scan")
         self.cancel_button.clicked.connect(self.cancel_scan)
@@ -1678,6 +1681,10 @@ class MainWindow(QMainWindow):
         started, _pid = QProcess.startDetached(executable, [])
         if not started:
             QMessageBox.warning(self, "Filelight launch failed", "Could not start Filelight. Check the application installation.")
+
+    def open_storage_advisor(self):
+        from .storage_advisor_dialog import StorageAdvisorDialog
+        StorageAdvisorDialog(self).exec()
 
     def open_user_storage(self):
         UserStorageDialog(self).exec()
